@@ -58,8 +58,8 @@ contract AirdropTest is Test, ZkSyncChainChecker {
     }
 
     function testClaimSuccess() public {
-        console.log("merkle root is ");
-        console.logBytes32(actualMerkleRoot);
+        // console.log("merkle root is ");
+        // console.logBytes32(actualMerkleRoot);
         uint256 initialBalance = token.balanceOf(user1);
         bytes32[] memory proof = merkle.getProof(data, 0);
         //user 1 signs message
