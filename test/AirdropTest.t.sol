@@ -49,7 +49,6 @@ contract AirdropTest is Test, ZkSyncChainChecker {
         } else {
             // token = new ERC20Mock();
             token = new AviToken();
-            //create merkle tree
 
             airdrop = new Airdrop(token, actualMerkleRoot);
             token.mint(token.owner(), 1000e18);
@@ -58,10 +57,16 @@ contract AirdropTest is Test, ZkSyncChainChecker {
     }
 
     function testClaimSuccess() public {
-        // console.log("merkle root is ");
+        console.log("merkle root is ");
         // console.logBytes32(actualMerkleRoot);
+        // console.log("user1 address ", user1);
+        console.logBytes32(actualMerkleRoot);
+        // console.log("user1 private key ", privateKey);
         uint256 initialBalance = token.balanceOf(user1);
         bytes32[] memory proof = merkle.getProof(data, 0);
+        console.log("proof contents");
+        console.logBytes32(proof[0]);
+        console.logBytes32(proof[1]);
         //user 1 signs message
         messageDigest = airdrop.getMessageDigest(user1, CLAIM_AMOUNT);
         (v, r, s) = vm.sign(privateKey, messageDigest);
@@ -77,21 +82,33 @@ contract AirdropTest is Test, ZkSyncChainChecker {
     function testClaimInvalidProof() public {
         bytes32[] memory invalidProof = new bytes32[](1);
         invalidProof[0] = keccak256("invalid proof");
+        messageDigest = airdrop.getMessageDigest(user1, CLAIM_AMOUNT);
+        (v, r, s) = vm.sign(privateKey, messageDigest);
+        vm.startPrank(gasPayer);
         vm.expectRevert(Airdrop.Airdrop__InvalidProof.selector);
         airdrop.claim(user1, CLAIM_AMOUNT, invalidProof, v, r, s);
+        vm.stopPrank();
     }
 
     function testDoubleClaim() public {
         bytes32[] memory proof = merkle.getProof(data, 0);
+        messageDigest = airdrop.getMessageDigest(user1, CLAIM_AMOUNT);
+        (v, r, s) = vm.sign(privateKey, messageDigest);
+        vm.startPrank(gasPayer);
         airdrop.claim(user1, CLAIM_AMOUNT, proof, v, r, s);
         vm.expectRevert(Airdrop.Airdrop__AddressHasAlreadyClaimed.selector);
         airdrop.claim(user1, CLAIM_AMOUNT, proof, v, r, s);
+        vm.stopPrank();
     }
 
     function testClaimWrongAmount() public {
         bytes32[] memory proof = merkle.getProof(data, 0);
+        messageDigest = airdrop.getMessageDigest(user1, 20e18);
+        (v, r, s) = vm.sign(privateKey, messageDigest);
+        vm.startPrank(gasPayer);
         vm.expectRevert(Airdrop.Airdrop__InvalidProof.selector);
         airdrop.claim(user1, 20e18, proof, v, r, s);
+        vm.stopPrank();
     }
 
     function testGetAirdropToken() public view {
